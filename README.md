@@ -4,18 +4,10 @@ Aplicação educativa para alunos do 1.º ano aprenderem a ler as vogais (`a, e,
 
 ## Publicar online no GitHub Pages
 
-1. Cria um repositório no GitHub (por exemplo `silaba-viva`) e envia este código para o ramo `main`:
-   ```bash
-   git init
-   git add .
-   git commit -m "Versão inicial Sílaba Viva"
-   git branch -M main
-   git remote add origin https://github.com/<TEU_UTILIZADOR>/<TEU_REPOSITORIO>.git
-   git push -u origin main
-   ```
+1. Garante que o repositório contém o ficheiro `.github/workflows/deploy.yml` no ramo `main` (ou `master`). Se criares o workflow manualmente no separador **Actions** do GitHub, copia o conteúdo de `.github/workflows/deploy.yml`.
 2. No repositório do GitHub, acede a **Settings > Pages**.
 3. Em **Build and deployment > Source**, escolhe **GitHub Actions**.
-4. O workflow `.github/workflows/deploy.yml` compila automaticamente a pasta `dist/` e publica o site em `https://<TEU_UTILIZADOR>.github.io/<TEU_REPOSITORIO>/`.
+4. O workflow instala as dependências com `npm install --legacy-peer-deps`, compila a pasta `dist/` com `VITE_STATIC_DEPLOY=true` e publica automaticamente o site no GitHub Pages.
 
 ## Autorizar o domínio no Firebase (para o login Google funcionar online)
 

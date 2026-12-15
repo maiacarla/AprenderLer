@@ -9,7 +9,10 @@ type TtsKind = 'syllable' | 'phoneme' | 'word';
 
 const clientAudioCache = new Map<string, string>();
 const inFlightRequests = new Map<string, Promise<string | null>>();
-let ttsEndpointUnavailable = false;
+const IS_STATIC_DEPLOY =
+  import.meta.env.VITE_STATIC_DEPLOY === 'true' ||
+  (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io'));
+let ttsEndpointUnavailable = IS_STATIC_DEPLOY;
 
 export function setSoundEnabled(enabled: boolean): void {
   soundEnabled = enabled;
@@ -54,44 +57,48 @@ export type ChimeType = 'tap' | 'blend' | 'success' | 'tryAgain' | 'star';
 
 export function playChime(type: ChimeType): void {
   if (!soundEnabled) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
 
-  const now = ctx.currentTime;
+    const now = ctx.currentTime;
 
-  const playNote = (freq: number, startTime: number, duration: number, gainPeak = 0.11) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, startTime);
+    const playNote = (freq: number, startTime: number, duration: number, gainPeak = 0.11) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, startTime);
 
-    gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.exponentialRampToValueAtTime(gainPeak, startTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(startTime);
-    osc.stop(startTime + duration + 0.02);
-  };
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    };
 
-  if (type === 'tap') {
-    playNote(523.25, now, 0.1, 0.07);
-  } else if (type === 'blend') {
-    playNote(440, now, 0.11, 0.08);
-    playNote(587.33, now + 0.08, 0.14, 0.1);
-  } else if (type === 'success') {
-    playNote(523.25, now, 0.14, 0.09);
-    playNote(659.25, now + 0.09, 0.14, 0.09);
-    playNote(783.99, now + 0.18, 0.22, 0.11);
-  } else if (type === 'star') {
-    playNote(587.33, now, 0.12, 0.09);
-    playNote(739.99, now + 0.08, 0.12, 0.09);
-    playNote(880, now + 0.16, 0.16, 0.11);
-    playNote(1174.66, now + 0.25, 0.28, 0.11);
-  } else if (type === 'tryAgain') {
-    playNote(311.13, now, 0.15, 0.07);
-    playNote(277.18, now + 0.12, 0.18, 0.07);
+    if (type === 'tap') {
+      playNote(523.25, now, 0.1, 0.07);
+    } else if (type === 'blend') {
+      playNote(440, now, 0.11, 0.08);
+      playNote(587.33, now + 0.08, 0.14, 0.1);
+    } else if (type === 'success') {
+      playNote(523.25, now, 0.14, 0.09);
+      playNote(659.25, now + 0.09, 0.14, 0.09);
+      playNote(783.99, now + 0.18, 0.22, 0.11);
+    } else if (type === 'star') {
+      playNote(587.33, now, 0.12, 0.09);
+      playNote(739.99, now + 0.08, 0.12, 0.09);
+      playNote(880, now + 0.16, 0.16, 0.11);
+      playNote(1174.66, now + 0.25, 0.28, 0.11);
+    } else if (type === 'tryAgain') {
+      playNote(311.13, now, 0.15, 0.07);
+      playNote(277.18, now + 0.12, 0.18, 0.07);
+    }
+  } catch {
+    // Ignorar restrições de áudio do navegador
   }
 }
 

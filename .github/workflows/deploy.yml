@@ -2,7 +2,7 @@ name: Publicar no GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'master']
   workflow_dispatch:
 
 permissions:
@@ -26,12 +26,17 @@ jobs:
         with:
           node-version: 22
 
+      - name: Configurar GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Instalar dependências
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Compilar aplicação para GitHub Pages
         env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_STATIC_DEPLOY: 'true'
         run: npm run build
 
       - name: Carregar artefacto para GitHub Pages

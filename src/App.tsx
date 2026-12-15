@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   CheckCircle2,
@@ -63,10 +63,26 @@ function loadLocalProgress(): LocalProgressState {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) return { stars: 0, wordsCount: 0, letterProgress: {} };
     const parsed = JSON.parse(raw) as LocalProgressState;
+    const rawMap = parsed.letterProgress || {};
+    const sanitizedMap: Record<string, LetterProgress> = {};
+    for (const id of ALL_LETTER_IDS) {
+      const entry = rawMap[id];
+      if (!entry) continue;
+      const validWordIds = new Set(LETTERS_CURRICULUM[id].words.map((w) => w.id));
+      sanitizedMap[id] = {
+        ...entry,
+        wordsCompleted: Array.isArray(entry.wordsCompleted)
+          ? entry.wordsCompleted.filter((wId) => validWordIds.has(wId)).slice(0, 20)
+          : [],
+        syllablesPracticed: Array.isArray(entry.syllablesPracticed)
+          ? entry.syllablesPracticed.slice(0, 10)
+          : [],
+      };
+    }
     return {
       stars: typeof parsed.stars === 'number' ? parsed.stars : 0,
       wordsCount: typeof parsed.wordsCount === 'number' ? parsed.wordsCount : 0,
-      letterProgress: parsed.letterProgress || {},
+      letterProgress: sanitizedMap,
     };
   } catch {
     return { stars: 0, wordsCount: 0, letterProgress: {} };
@@ -92,6 +108,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [remoteLettersPresent, setRemoteLettersPresent] = useState<Record<string, boolean>>({});
+  const remoteLettersPresentRef = useRef<Record<string, boolean>>({});
   const [letterProgress, setLetterProgress] = useState<Record<string, LetterProgress>>(
     () => loadLocalProgress().letterProgress,
   );
@@ -110,6 +127,7 @@ export default function App() {
       if (!firebaseUser) {
         setProfile(null);
         setSessions([]);
+        remoteLettersPresentRef.current = {};
         setRemoteLettersPresent({});
         return;
       }
@@ -131,6 +149,7 @@ export default function App() {
         Object.keys(loaded.letterProgress).forEach((k) => {
           presentMap[k] = true;
         });
+        remoteLettersPresentRef.current = presentMap;
         setRemoteLettersPresent(presentMap);
 
         // Combinar progresso local com remoto se o remoto estiver vazio numa letra
@@ -145,6 +164,7 @@ export default function App() {
             presentMap[id] = true;
           }
         }
+        remoteLettersPresentRef.current = { ...presentMap };
         setRemoteLettersPresent({ ...presentMap });
         setLetterProgress(merged);
         setSessions(loaded.sessions);
@@ -168,8 +188,16 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      console.error(err);
-      setAuthNotice('O início de sessão foi cancelado ou bloqueado pelo navegador.');
+      const code = (err as { code?: string } | undefined)?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthNotice(
+          'Este domínio ainda não está autorizado no Firebase Authentication (adiciona o domínio em Authentication > Settings > Authorized domains).',
+        );
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthNotice('O início de sessão foi cancelado.');
+      } else {
+        setAuthNotice('O início de sessão foi cancelado ou bloqueado pelo navegador.');
+      }
     }
   };
 
@@ -218,7 +246,11 @@ export default function App() {
 
       try {
         if (changedLetterId && updatedMap[changedLetterId]) {
-          const existsRemote = Boolean(remoteLettersPresent[changedLetterId]);
+          const existsRemote = Boolean(
+            remoteLettersPresentRef.current[changedLetterId] ||
+              remoteLettersPresent[changedLetterId],
+          );
+          remoteLettersPresentRef.current[changedLetterId] = true;
           await saveLetterProgressDoc(user.uid, updatedMap[changedLetterId], existsRemote);
           if (!existsRemote) {
             setRemoteLettersPresent((prev) => ({ ...prev, [changedLetterId]: true }));
