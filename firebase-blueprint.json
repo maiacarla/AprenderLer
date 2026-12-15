@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Perfil de progresso do aluno do 1.º ano com estrelas, palavras lidas e letras dominadas.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Identificador único do utilizador autenticado.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nome do aluno exibido no painel de progresso.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Cor escolhida para o avatar do aluno.",
+          "enum": ["sky", "amber", "emerald", "rose", "indigo"]
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Total acumulado de estrelas conquistadas nos jogos e exercícios."
+        },
+        "wordsReadCount": {
+          "type": "integer",
+          "description": "Número total de palavras ouvidas e lidas pelo aluno."
+        },
+        "masteredLetters": {
+          "type": "array",
+          "description": "Lista das letras já dominadas pelo aluno (máximo 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação do perfil no servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última atualização do progresso no servidor."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarColor",
+        "totalStars",
+        "wordsReadCount",
+        "masteredLetters",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LetterProgress": {
+      "title": "LetterProgress",
+      "description": "Progresso detalhado de aprendizagem para uma vogal ou consoante específica.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do aluno proprietário deste registo.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "letterId": {
+          "type": "string",
+          "description": "Identificador da letra.",
+          "enum": ["a", "e", "i", "o", "u", "p", "t", "l", "d", "m"]
+        },
+        "syllablesPracticed": {
+          "type": "array",
+          "description": "Sílabas praticadas nesta letra (máximo 10)."
+        },
+        "wordsCompleted": {
+          "type": "array",
+          "description": "Palavras exploradas e lidas nesta letra (máximo 20)."
+        },
+        "quizCorrect": {
+          "type": "integer",
+          "description": "Respostas corretas nos jogos desta letra."
+        },
+        "quizAttempts": {
+          "type": "integer",
+          "description": "Total de tentativas nos jogos desta letra."
+        },
+        "starsEarned": {
+          "type": "integer",
+          "description": "Estrelas conquistadas nesta letra (0 a 3)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da última prática."
+        }
+      },
+      "required": [
+        "ownerId",
+        "letterId",
+        "syllablesPracticed",
+        "wordsCompleted",
+        "quizCorrect",
+        "quizAttempts",
+        "starsEarned",
+        "updatedAt"
+      ]
+    },
+    "PracticeSession": {
+      "title": "PracticeSession",
+      "description": "Registo imutável de uma sessão de prática ou jogo de leitura concluído.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do aluno proprietário da sessão.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Modo de atividade realizada.",
+          "enum": ["explore", "syllables", "quiz", "word_builder"]
+        },
+        "letterId": {
+          "type": "string",
+          "description": "Letra focada ou 'all' para revisão geral.",
+          "enum": ["a", "e", "i", "o", "u", "p", "t", "l", "d", "m", "all"]
+        },
+        "score": {
+          "type": "integer",
+          "description": "Pontuação obtida na sessão."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Número total de desafios na sessão."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de conclusão da sessão no servidor."
+        }
+      },
+      "required": [
+        "ownerId",
+        "mode",
+        "letterId",
+        "score",
+        "totalQuestions",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentProfile"
+      },
+      "description": "Perfis de alunos indexados pelo UID de autenticação."
+    },
+    "/users/{userId}/letterProgress/{letterId}": {
+      "schema": {
+        "$ref": "#/entities/LetterProgress"
+      },
+      "description": "Progresso por letra (vogais e consoantes p, t, l, d, m) pertencente a cada aluno."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/PracticeSession"
+      },
+      "description": "Histórico imutável das sessões de prática e jogos concluídos pelo aluno."
+    }
+  }
+}

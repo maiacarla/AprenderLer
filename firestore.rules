@@ -1,0 +1,192 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAllowedLetter(letter) {
+      return letter is string && letter in ['a', 'e', 'i', 'o', 'u', 'p', 't', 'l', 'd', 'm'];
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'avatarColor', 'totalStars',
+        'wordsReadCount', 'masteredLetters', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'avatarColor', 'totalStars',
+        'wordsReadCount', 'masteredLetters', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && isValidId(data.uid)
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 80
+      && data.avatarColor is string
+      && data.avatarColor in ['sky', 'amber', 'emerald', 'rose', 'indigo']
+      && data.totalStars is int
+      && data.totalStars >= 0
+      && data.totalStars <= 100000
+      && data.wordsReadCount is int
+      && data.wordsReadCount >= 0
+      && data.wordsReadCount <= 100000
+      && data.masteredLetters is list
+      && data.masteredLetters.size() <= 10
+      && (data.masteredLetters.size() == 0 || data.masteredLetters[0] is string)
+      && data.masteredLetters.hasOnly(['a', 'e', 'i', 'o', 'u', 'p', 't', 'l', 'd', 'm'])
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLetterProgress(data, userId, letterId) {
+      return data.keys().hasAll([
+        'ownerId', 'letterId', 'syllablesPracticed', 'wordsCompleted',
+        'quizCorrect', 'quizAttempts', 'starsEarned', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'letterId', 'syllablesPracticed', 'wordsCompleted',
+        'quizCorrect', 'quizAttempts', 'starsEarned', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && isAllowedLetter(data.letterId)
+      && data.letterId == letterId
+      && data.syllablesPracticed is list
+      && data.syllablesPracticed.size() <= 10
+      && (data.syllablesPracticed.size() == 0 || data.syllablesPracticed[0] is string)
+      && data.wordsCompleted is list
+      && data.wordsCompleted.size() <= 20
+      && (data.wordsCompleted.size() == 0 || data.wordsCompleted[0] is string)
+      && data.quizCorrect is int
+      && data.quizCorrect >= 0
+      && data.quizCorrect <= 10000
+      && data.quizAttempts is int
+      && data.quizAttempts >= 0
+      && data.quizAttempts <= 10000
+      && data.quizCorrect <= data.quizAttempts
+      && data.starsEarned is int
+      && data.starsEarned >= 0
+      && data.starsEarned <= 3
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPracticeSession(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'mode', 'letterId', 'score', 'totalQuestions', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'mode', 'letterId', 'score', 'totalQuestions', 'createdAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.mode is string
+      && data.mode in ['explore', 'syllables', 'quiz', 'word_builder']
+      && data.letterId is string
+      && data.letterId in ['a', 'e', 'i', 'o', 'u', 'p', 't', 'l', 'd', 'm', 'all']
+      && data.score is int
+      && data.score >= 0
+      && data.score <= 50
+      && data.totalQuestions is int
+      && data.totalQuestions >= 1
+      && data.totalQuestions <= 50
+      && data.score <= data.totalQuestions
+      && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarColor', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['totalStars', 'wordsReadCount', 'masteredLetters', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      match /letterProgress/{letterId} {
+        allow get: if isValidId(userId) && isValidId(letterId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(letterId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidLetterProgress(incoming(), userId, letterId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(letterId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidLetterProgress(incoming(), userId, letterId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().letterId == existing().letterId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['syllablesPracticed', 'wordsCompleted', 'starsEarned', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['quizCorrect', 'quizAttempts', 'starsEarned', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['syllablesPracticed', 'wordsCompleted', 'quizCorrect', 'quizAttempts', 'starsEarned', 'updatedAt'])
+          );
+        allow delete: if false;
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidPracticeSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update, delete: if false;
+      }
+    }
+  }
+}

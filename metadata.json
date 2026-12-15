@@ -1,0 +1,6 @@
+{
+  "name": "Sílaba Viva — Aprender a Ler",
+  "description": "Aplicação educativa em Português de Portugal para alunos do 1.º ano aprenderem a ler as vogais e as consoantes p, t, l, d, m com som, imagens interativas e progresso guardado no Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
