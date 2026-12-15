@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Volume2, Plus, Equal } from 'lucide-react';
 import {
   CONSONANT_IDS,
-  LETTERS_CURRICULUM,
   PT_CONSONANT_PHONICS,
   PT_SYLLABLE_PHONICS,
   SYLLABLE_EXAMPLES,
@@ -11,7 +10,6 @@ import {
 import { ConsonantId, VowelId } from '../types/literacy';
 import {
   playChime,
-  prefetchPtSyllables,
   speakPt,
   speakSyllablePt,
   speakWordBySyllablesPt,
@@ -33,10 +31,6 @@ export const SyllableFactory: React.FC<SyllableFactoryProps> = ({
   const combined = `${consonant}${vowel}`;
   const phonics = PT_SYLLABLE_PHONICS[combined];
   const examples = SYLLABLE_EXAMPLES[combined] || [];
-
-  useEffect(() => {
-    prefetchPtSyllables(LETTERS_CURRICULUM[consonant].syllables, slowMode);
-  }, [consonant, slowMode]);
 
   const handleSelectConsonant = (c: ConsonantId) => {
     setConsonant(c);

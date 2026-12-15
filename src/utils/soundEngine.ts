@@ -131,27 +131,53 @@ function selectPtPtVoice(): SpeechSynthesisVoice | null {
   return anyPt || null;
 }
 
-function speakBrowserFallback(text: string, slow: boolean, onEnd?: () => void): void {
+function speakBrowserSequence(
+  segments: string[],
+  slow: boolean,
+  token: number,
+  onEnd?: () => void,
+): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onEnd?.();
     return;
   }
+
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
   const voice = selectPtPtVoice();
-  if (voice) {
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-  } else {
-    utterance.lang = 'pt-PT';
-  }
-  utterance.rate = slow ? 0.65 : 0.88;
-  utterance.pitch = 1.04;
-  if (onEnd) {
-    utterance.onend = onEnd;
-    utterance.onerror = onEnd;
-  }
-  window.speechSynthesis.speak(utterance);
+
+  const speakStep = (index: number) => {
+    if (!soundEnabled || token !== playbackToken) return;
+    if (index >= segments.length) {
+      onEnd?.();
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(segments[index]);
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+    } else {
+      utterance.lang = 'pt-PT';
+    }
+    const isLast = index === segments.length - 1;
+    utterance.rate = slow ? (isLast ? 0.68 : 0.6) : isLast ? 0.88 : 0.78;
+    utterance.pitch = 1.05;
+
+    utterance.onend = () => {
+      if (token !== playbackToken) return;
+      if (index + 1 < segments.length) {
+        setTimeout(() => speakStep(index + 1), slow ? 220 : 120);
+      } else {
+        onEnd?.();
+      }
+    };
+    utterance.onerror = () => {
+      onEnd?.();
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  speakStep(0);
 }
 
 async function fetchPtTtsDataUri(
@@ -177,7 +203,13 @@ async function fetchPtTtsDataUri(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: clean, kind, slow }),
       });
-      if (response.status === 404 || response.status === 405) {
+      if (
+        response.status === 403 ||
+        response.status === 404 ||
+        response.status === 405 ||
+        response.status === 429 ||
+        response.status === 503
+      ) {
         ttsEndpointUnavailable = true;
         return null;
       }
@@ -202,6 +234,7 @@ async function playPtAudio(
   text: string,
   kind: TtsKind,
   slow: boolean,
+  fallbackSegments?: string[],
   onEnd?: () => void,
 ): Promise<void> {
   if (!soundEnabled) {
@@ -227,7 +260,7 @@ async function playPtAudio(
       };
       audio.onerror = () => {
         if (activeAudioEl === audio) activeAudioEl = null;
-        speakBrowserFallback(text, slow, onEnd);
+        speakBrowserSequence(fallbackSegments || [text], slow, myToken, onEnd);
       };
       await audio.play();
       return;
@@ -236,24 +269,14 @@ async function playPtAudio(
     }
   }
 
-  speakBrowserFallback(text, slow, onEnd);
-}
-
-export function prefetchPtSyllables(syllables: string[], slow = false): void {
-  if (!soundEnabled) return;
-  syllables.forEach((syl) => {
-    const clean = syl.toLowerCase().trim();
-    const phonics = PT_SYLLABLE_PHONICS[clean];
-    const spoken = phonics?.openText ?? PT_SYLLABLE_SPEECH_MAP[clean] ?? clean;
-    void fetchPtTtsDataUri(spoken, 'syllable', slow);
-  });
+  speakBrowserSequence(fallbackSegments || [text], slow, myToken, onEnd);
 }
 
 export function speakPt(
   text: string,
   options?: { slow?: boolean; kind?: TtsKind; onEnd?: () => void },
 ): void {
-  void playPtAudio(text, options?.kind ?? 'word', Boolean(options?.slow), options?.onEnd);
+  void playPtAudio(text, options?.kind ?? 'word', Boolean(options?.slow), [text], options?.onEnd);
 }
 
 export function speakSyllablePt(
@@ -267,7 +290,7 @@ export function speakSyllablePt(
     variant === 'closed' && phonics?.closedText
       ? phonics.closedText
       : (phonics?.openText ?? PT_SYLLABLE_SPEECH_MAP[clean] ?? clean);
-  void playPtAudio(spoken, 'syllable', slow);
+  void playPtAudio(spoken, 'syllable', slow, [spoken]);
 }
 
 export function speakWordBySyllablesPt(
@@ -280,11 +303,13 @@ export function speakWordBySyllablesPt(
     return PT_SYLLABLE_SPEECH_MAP[clean] ?? clean;
   });
 
-  // Formata em Português de Portugal como frase cadenciada: "pá... to... pato!"
   const phrase =
     mappedSyllables.length > 1
       ? `${mappedSyllables.join('... ')}... ${fullWord}!`
       : `${fullWord}!`;
 
-  void playPtAudio(phrase, 'word', slow);
+  const fallbackSegments =
+    mappedSyllables.length > 1 ? [...mappedSyllables, fullWord] : [fullWord];
+
+  void playPtAudio(phrase, 'word', slow, fallbackSegments);
 }

@@ -37,7 +37,6 @@ import {
 } from './types/literacy';
 import {
   playChime,
-  prefetchPtSyllables,
   setSoundEnabled,
   speakPt,
   speakSyllablePt,
@@ -379,12 +378,6 @@ export default function App() {
   const activeLetter = LETTERS_CURRICULUM[selectedLetterId];
   const activeLetterProgress = letterProgress[selectedLetterId];
   const displayedStars = profile ? profile.totalStars : localStars;
-
-  useEffect(() => {
-    if (soundOn) {
-      prefetchPtSyllables(activeLetter.syllables, slowMode);
-    }
-  }, [activeLetter, slowMode, soundOn]);
 
   const navItems: { id: ActiveSection; label: string }[] = [
     { id: 'explore', label: 'Explorar' },

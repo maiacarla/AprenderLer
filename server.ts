@@ -8,7 +8,6 @@ const PORT = 3000;
 const app = express();
 app.use(express.json({ limit: '16kb' }));
 
-// Module-scope v1beta client for Gemini TTS (gemini-3.8-flash-lite-tts)
 const audioAi = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
   apiVersion: 'v1beta',
@@ -21,6 +20,7 @@ const audioAi = new GoogleGenAI({
 
 const MAX_CACHE_ENTRIES = 350;
 const ttsCache = new Map<string, string>();
+let rateLimitedUntil = 0;
 
 function setCache(key: string, base64Audio: string): void {
   if (ttsCache.size >= MAX_CACHE_ENTRIES) {
@@ -28,6 +28,18 @@ function setCache(key: string, base64Audio: string): void {
     if (oldestKey) ttsCache.delete(oldestKey);
   }
   ttsCache.set(key, base64Audio);
+}
+
+function isRateLimitError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  const status = (err as { status?: number } | undefined)?.status;
+  return (
+    status === 429 ||
+    msg.includes('429') ||
+    msg.includes('Rate limit') ||
+    msg.includes('too_many_requests') ||
+    msg.includes('RESOURCE_EXHAUSTED')
+  );
 }
 
 function buildStylePrompt(kind: string, slow: boolean): string {
@@ -74,15 +86,20 @@ app.post('/api/tts', async (req, res) => {
       return;
     }
 
+    const cacheKey = `${kind}|${slow ? '1' : '0'}|${rawText}`;
+    const cached = ttsCache.get(cacheKey);
+    if (cached) {
+      res.json({ audioBase64: cached, mimeType: 'audio/wav', cached: true });
+      return;
+    }
+
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({ error: 'Serviço de voz não configurado.' });
       return;
     }
 
-    const cacheKey = `${kind}|${slow ? '1' : '0'}|${rawText}`;
-    const cached = ttsCache.get(cacheKey);
-    if (cached) {
-      res.json({ audioBase64: cached, mimeType: 'audio/wav', cached: true });
+    if (Date.now() < rateLimitedUntil) {
+      res.status(429).json({ error: 'Limite diário de síntese atingido. A usar voz do navegador.' });
       return;
     }
 
@@ -121,7 +138,11 @@ app.post('/api/tts', async (req, res) => {
     setCache(cacheKey, audioData);
     res.json({ audioBase64: audioData, mimeType: 'audio/wav', cached: false });
   } catch (err) {
-    console.error('TTS error:', err);
+    if (isRateLimitError(err)) {
+      rateLimitedUntil = Date.now() + 30 * 60 * 1000;
+      res.status(429).json({ error: 'Limite diário atingido. A usar voz do navegador.' });
+      return;
+    }
     res.status(502).json({ error: 'Erro ao sintetizar voz em Português de Portugal.' });
   }
 });
