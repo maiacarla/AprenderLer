@@ -93,13 +93,8 @@ app.post('/api/tts', async (req, res) => {
       return;
     }
 
-    if (!process.env.GEMINI_API_KEY) {
-      res.status(503).json({ error: 'Serviço de voz não configurado.' });
-      return;
-    }
-
-    if (Date.now() < rateLimitedUntil) {
-      res.status(429).json({ error: 'Limite diário de síntese atingido. A usar voz do navegador.' });
+    if (!process.env.GEMINI_API_KEY || Date.now() < rateLimitedUntil) {
+      res.status(200).json({ audioBase64: null, fallback: 'browser' });
       return;
     }
 
@@ -131,7 +126,7 @@ app.post('/api/tts', async (req, res) => {
 
     const audioData = interaction.output_audio?.data;
     if (!audioData) {
-      res.status(502).json({ error: 'Não foi possível gerar o áudio.' });
+      res.status(200).json({ audioBase64: null, fallback: 'browser' });
       return;
     }
 
@@ -140,10 +135,8 @@ app.post('/api/tts', async (req, res) => {
   } catch (err) {
     if (isRateLimitError(err)) {
       rateLimitedUntil = Date.now() + 30 * 60 * 1000;
-      res.status(429).json({ error: 'Limite diário atingido. A usar voz do navegador.' });
-      return;
     }
-    res.status(502).json({ error: 'Erro ao sintetizar voz em Português de Portugal.' });
+    res.status(200).json({ audioBase64: null, fallback: 'browser' });
   }
 });
 

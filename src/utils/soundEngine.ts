@@ -214,8 +214,15 @@ async function fetchPtTtsDataUri(
         return null;
       }
       if (!response.ok) return null;
-      const data = (await response.json()) as { audioBase64?: string; mimeType?: string };
-      if (!data.audioBase64) return null;
+      const data = (await response.json()) as {
+        audioBase64?: string | null;
+        mimeType?: string;
+        fallback?: string;
+      };
+      if (data.fallback === 'browser' || !data.audioBase64) {
+        ttsEndpointUnavailable = true;
+        return null;
+      }
       const uri = `data:${data.mimeType || 'audio/wav'};base64,${data.audioBase64}`;
       clientAudioCache.set(cacheKey, uri);
       return uri;
