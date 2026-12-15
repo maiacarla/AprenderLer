@@ -9,6 +9,7 @@ type TtsKind = 'syllable' | 'phoneme' | 'word';
 
 const clientAudioCache = new Map<string, string>();
 const inFlightRequests = new Map<string, Promise<string | null>>();
+let ttsEndpointUnavailable = false;
 
 export function setSoundEnabled(enabled: boolean): void {
   soundEnabled = enabled;
@@ -158,6 +159,7 @@ async function fetchPtTtsDataUri(
   kind: TtsKind,
   slow: boolean,
 ): Promise<string | null> {
+  if (ttsEndpointUnavailable) return null;
   const clean = text.trim();
   if (!clean) return null;
   const cacheKey = `${kind}|${slow ? '1' : '0'}|${clean}`;
@@ -175,6 +177,10 @@ async function fetchPtTtsDataUri(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: clean, kind, slow }),
       });
+      if (response.status === 404 || response.status === 405) {
+        ttsEndpointUnavailable = true;
+        return null;
+      }
       if (!response.ok) return null;
       const data = (await response.json()) as { audioBase64?: string; mimeType?: string };
       if (!data.audioBase64) return null;

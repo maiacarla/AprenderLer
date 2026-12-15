@@ -94,7 +94,12 @@ export const PT_SYLLABLE_SPEECH_MAP: Record<string, string> = {
   dói: 'dói',
 };
 
-const VOWELS_SCENE_IMAGE = '/src/assets/images/vogais_cenario_1797354281554.jpg';
+const ASSET_BASE = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const assetUrl = (relativePath: string) => `${ASSET_BASE}${relativePath}`;
+
+const VOWELS_SCENE_IMAGE = assetUrl('src/assets/images/vogais_cenario_1797354281554.jpg');
 const VOWELS_HOTSPOTS = [
   { id: 'hs-mapa', label: 'mapa', syllableHighlight: 'a', wordId: 'mapa', xPercent: 67, yPercent: 80, speechText: 'Má-pa! Mapa!' },
   { id: 'hs-ela', label: 'ela', syllableHighlight: 'e', wordId: 'ela', xPercent: 38, yPercent: 48, speechText: 'É-la! Ela!' },
@@ -208,7 +213,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     phoneticSound: 'p',
     articulationTip: 'Junta os dois lábios e abre de repente como uma pipoca: p!',
     accentHex: '#059669',
-    sceneImage: '/src/assets/images/consoante_p_cenario_1797354282933.jpg',
+    sceneImage: assetUrl('src/assets/images/consoante_p_cenario_1797354282933.jpg'),
     sceneAlt: 'O papá junto ao pato branco, ao pote de barro e à pipa de madeira.',
     hotspots: [
       { id: 'hs-papa', label: 'papá', syllableHighlight: 'pa', wordId: 'papa', xPercent: 36, yPercent: 38, speechText: 'Pá-pá! Papá!' },
@@ -234,7 +239,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     phoneticSound: 't',
     articulationTip: 'Encosta a ponta da língua atrás dos dentes de cima e solta: t!',
     accentHex: '#D97706',
-    sceneImage: '/src/assets/images/consoante_t_cenario_1797354282605.jpg',
+    sceneImage: assetUrl('src/assets/images/consoante_t_cenario_1797354282605.jpg'),
     sceneAlt: 'Tatu simpático sentado num tapete a segurar um tomate junto a uma tela e uma teia.',
     hotspots: [
       { id: 'hs-tatu', label: 'tatu', syllableHighlight: 'ta', wordId: 'tatu', xPercent: 34, yPercent: 50, speechText: 'Tá-tu! Tatu!' },
@@ -261,7 +266,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     phoneticSound: 'l',
     articulationTip: 'Encosta a ponta da língua ao céu da boca e deixa o som passar: l!',
     accentHex: '#4F46E5',
-    sceneImage: '/src/assets/images/consoante_l_cenario_1797354282951.jpg',
+    sceneImage: assetUrl('src/assets/images/consoante_l_cenario_1797354282951.jpg'),
     sceneAlt: 'Lua amarela sobre uma lata pintada, uma lupa e limas verdes.',
     hotspots: [
       { id: 'hs-lua', label: 'lua', syllableHighlight: 'lu', wordId: 'lua', xPercent: 41, yPercent: 26, speechText: 'Lu-a! Lua!' },
@@ -287,7 +292,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     phoneticSound: 'd',
     articulationTip: 'Põe a língua nos dentes de cima e faz vibrar a voz: d!',
     accentHex: '#0F766E',
-    sceneImage: '/src/assets/images/consoante_d_cenario_1797354282503.jpg',
+    sceneImage: assetUrl('src/assets/images/consoante_d_cenario_1797354282503.jpg'),
     sceneAlt: 'Uma dama sorridente com coroa num dia de sol a apontar com o dedo para dois dados.',
     hotspots: [
       { id: 'hs-dama', label: 'dama', syllableHighlight: 'da', wordId: 'dama', xPercent: 28, yPercent: 40, speechText: 'Dá-ma! Dama!' },
@@ -313,7 +318,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     phoneticSound: 'm',
     articulationTip: 'Fecha os lábios suavemente e faz o som pelo nariz: mmm!',
     accentHex: '#B45309',
-    sceneImage: '/src/assets/images/consoante_m_cenario_1797354282881.jpg',
+    sceneImage: assetUrl('src/assets/images/consoante_m_cenario_1797354282881.jpg'),
     sceneAlt: 'Mula simpática no prado junto a uma mala vermelha, uma mota amarela, um mapa e uma mola.',
     hotspots: [
       { id: 'hs-mula', label: 'mula', syllableHighlight: 'mu', wordId: 'mula', xPercent: 35, yPercent: 48, speechText: 'Mu-la! Mula!' },
