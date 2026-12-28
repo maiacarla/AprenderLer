@@ -124,18 +124,44 @@ function selectPtPtVoice(): SpeechSynthesisVoice | null {
   const voices = loadVoices();
   if (voices.length === 0) return null;
 
-  const exactPtPt = voices.find(
-    (v) => v.lang.toLowerCase() === 'pt-pt' || v.lang.toLowerCase() === 'pt_pt',
-  );
+  const isPtBr = (v: SpeechSynthesisVoice) =>
+    v.lang.toLowerCase().replace('_', '-').startsWith('pt-br') ||
+    v.name.toLowerCase().includes('brasil') ||
+    v.name.toLowerCase().includes('brazil');
+
+  const ptPtVoiceNames = ['joana', 'raquel', 'duarte', 'inês', 'ines', 'cristiano', 'fernanda'];
+
+  const exactPtPt = voices.find((v) => {
+    const lang = v.lang.toLowerCase().replace('_', '-');
+    return lang === 'pt-pt';
+  });
   if (exactPtPt) return exactPtPt;
 
-  const namedPortugal = voices.find(
-    (v) => v.name.toLowerCase().includes('portugal') && v.lang.toLowerCase().startsWith('pt'),
+  const namedPtPt = voices.find((v) => {
+    const name = v.name.toLowerCase();
+    return (
+      !isPtBr(v) &&
+      (name.includes('portugal') || ptPtVoiceNames.some((ptName) => name.includes(ptName)))
+    );
+  });
+  if (namedPtPt) return namedPtPt;
+
+  const nonBrPt = voices.find(
+    (v) => v.lang.toLowerCase().startsWith('pt') && !isPtBr(v),
   );
-  if (namedPortugal) return namedPortugal;
+  if (nonBrPt) return nonBrPt;
 
   const anyPt = voices.find((v) => v.lang.toLowerCase().startsWith('pt'));
   return anyPt || null;
+}
+
+function applyPtBrowserPronunciation(text: string): string {
+  // As vozes pt-PT do navegador podem reduzir ou fechar vogais abertas:
+  // - "tatu" -> "tá tu" (primeiro "a" aberto /ta/ com tónica em "tu")
+  // - "pote" -> "póte" (primeira sílaba aberta /pɔ/, nunca fechada /po/)
+  return text
+    .replace(/\btatu\b/gi, 'tá tu')
+    .replace(/\bpote\b/gi, 'póte');
 }
 
 function speakBrowserSequence(
@@ -159,7 +185,8 @@ function speakBrowserSequence(
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(segments[index]);
+    const spokenText = applyPtBrowserPronunciation(segments[index]);
+    const utterance = new SpeechSynthesisUtterance(spokenText);
     if (voice) {
       utterance.voice = voice;
       utterance.lang = voice.lang;
@@ -167,7 +194,7 @@ function speakBrowserSequence(
       utterance.lang = 'pt-PT';
     }
     const isLast = index === segments.length - 1;
-    utterance.rate = slow ? (isLast ? 0.68 : 0.6) : isLast ? 0.88 : 0.78;
+    utterance.rate = slow ? (isLast ? 0.72 : 0.6) : isLast ? 0.92 : 0.78;
     utterance.pitch = 1.05;
 
     utterance.onend = () => {
@@ -297,11 +324,13 @@ export function speakSyllablePt(
   syllable: string,
   slow = false,
   variant: 'open' | 'closed' = 'open',
+  exactSpeechOverride?: string,
 ): void {
   const clean = syllable.toLowerCase().trim();
   const phonics = PT_SYLLABLE_PHONICS[clean];
-  const spoken =
-    variant === 'closed' && phonics?.closedText
+  const spoken = exactSpeechOverride
+    ? exactSpeechOverride.trim()
+    : variant === 'closed' && phonics?.closedText
       ? phonics.closedText
       : (phonics?.openText ?? PT_SYLLABLE_SPEECH_MAP[clean] ?? clean);
   void playPtAudio(spoken, 'syllable', slow, [spoken]);
@@ -311,8 +340,12 @@ export function speakWordBySyllablesPt(
   syllables: string[],
   fullWord: string,
   slow = false,
+  syllableSpeech?: string[],
 ): void {
-  const mappedSyllables = syllables.map((s) => {
+  const mappedSyllables = syllables.map((s, idx) => {
+    if (syllableSpeech && syllableSpeech[idx]) {
+      return syllableSpeech[idx].trim();
+    }
     const clean = s.toLowerCase().trim();
     return PT_SYLLABLE_SPEECH_MAP[clean] ?? clean;
   });

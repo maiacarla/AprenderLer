@@ -44,6 +44,8 @@ export interface WordItem {
   id: string;
   word: string;
   syllables: string[];
+  syllableSpeech?: string[];
+  stressIndex?: number;
   speechText: string;
   svgId: SvgIllustrationId;
   sentence: string;
@@ -57,6 +59,7 @@ export interface SceneHotspot {
   wordId: string;
   xPercent: number;
   yPercent: number;
+  dropRadiusPercent?: number;
   speechText: string;
 }
 
@@ -66,6 +69,7 @@ export interface LetterData {
   upper: string;
   lower: string;
   namePt: string;
+  speechNamePt?: string;
   phoneticSound: string;
   articulationTip: string;
   accentHex: string;

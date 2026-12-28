@@ -130,12 +130,12 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
 
     if (isCorrect) {
       playChime('success');
-      speakPt(`Muito bem! ${option.speechText}!`, { slow: slowMode });
+      speakPt(option.speechText, { slow: slowMode });
       const nextScore = score + 1;
       const nextLetters = [...correctLetters, currentListen.target.focusLetter];
       setScore(nextScore);
       setCorrectLetters(nextLetters);
-      setFeedback({ status: 'correct', message: `Muito bem! Encontraste "${option.word}".` });
+      setFeedback({ status: 'correct', message: `Correto: "${option.word}".` });
       advanceOrFinish(nextScore, nextLetters);
     } else {
       playChime('tryAgain');
@@ -166,7 +166,7 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
       if (builtWord === expectedWord) {
         playChime('success');
         setTimeout(() => {
-          speakPt(`Excelente! ${currentBuilder.target.speechText}!`, { slow: slowMode });
+          speakPt(currentBuilder.target.speechText, { slow: slowMode });
         }, 220);
         const nextScore = score + 1;
         const nextLetters = [...correctLetters, currentBuilder.target.focusLetter];
@@ -174,7 +174,7 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
         setCorrectLetters(nextLetters);
         setFeedback({
           status: 'correct',
-          message: `Muito bem! Formaste "${currentBuilder.target.word}".`,
+          message: `Correto: "${currentBuilder.target.word}".`,
         });
         advanceOrFinish(nextScore, nextLetters);
       } else {
@@ -267,7 +267,7 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
               })}
             </div>
             <h3 className="text-2xl font-bold text-slate-900">
-              Parabéns! Ronda concluída
+              Ronda concluída
             </h3>
             <p className="text-base text-slate-600 mt-2">
               Acertaste{' '}

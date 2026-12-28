@@ -6,6 +6,7 @@ import {
   PT_SYLLABLE_PHONICS,
   SYLLABLE_EXAMPLES,
   VOWEL_IDS,
+  normalizeSyllable,
 } from '../data/ptPtCurriculum';
 import { ConsonantId, VowelId } from '../types/literacy';
 import {
@@ -257,7 +258,12 @@ export const SyllableFactory: React.FC<SyllableFactoryProps> = ({
                   type="button"
                   onClick={() => {
                     playChime('tap');
-                    speakWordBySyllablesPt(item.syllables, item.speechText, slowMode);
+                    speakWordBySyllablesPt(
+                      item.syllables,
+                      item.speechText,
+                      slowMode,
+                      item.syllableSpeech,
+                    );
                   }}
                   className="w-full text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 transition-colors flex items-center justify-between gap-4 cursor-pointer"
                 >
@@ -271,7 +277,7 @@ export const SyllableFactory: React.FC<SyllableFactoryProps> = ({
                           <span key={idx}>
                             <span
                               className={
-                                s.toLowerCase().startsWith(combined)
+                                normalizeSyllable(s).startsWith(normalizeSyllable(combined))
                                   ? 'text-sky-700 underline decoration-2 underline-offset-4'
                                   : ''
                               }

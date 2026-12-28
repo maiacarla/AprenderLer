@@ -402,8 +402,9 @@ export default function App() {
     setSelectedLetterId(id);
     const data = LETTERS_CURRICULUM[id];
     playChime('tap');
-    speakPt(`${data.kind === 'vowel' ? 'Vogal' : 'Letra'} ${data.namePt}`, {
+    speakPt(`${data.kind === 'vowel' ? 'Vogal' : 'Letra'} ${data.speechNamePt || data.namePt}`, {
       slow: slowMode,
+      kind: 'phoneme',
     });
   };
 
@@ -804,6 +805,7 @@ export default function App() {
                               item.syllables,
                               item.speechText,
                               slowMode,
+                              item.syllableSpeech,
                             );
                             handleWordExplored(
                               activeLetter.id,

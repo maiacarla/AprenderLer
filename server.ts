@@ -42,17 +42,33 @@ function isRateLimitError(err: unknown): boolean {
   );
 }
 
-function buildStylePrompt(kind: string, slow: boolean): string {
+function buildStylePrompt(kind: string, slow: boolean, rawText = ''): string {
   const speedPart = slow
     ? 'Fala devagar e de forma bem pausada, articulando cada som com muita clareza.'
     : 'Fala com ritmo natural, claro e pausado para alunos do 1.º ano.';
 
+  const wordNotes = [
+    /\btatu\b/i.test(rawText)
+      ? 'Na palavra "tatu", pronuncia /taˈtu/: a sílaba tónica é a segunda ("tu"), mas a primeira sílaba ("ta") é aberta /ta/ (como "tá"), nunca fechada /tɐ/.'
+      : '',
+    /\bpote\b/i.test(rawText)
+      ? 'Na palavra "pote", pronuncia /ˈpɔtɨ/: a primeira sílaba ("po") é aberta /pɔ/ (como "pó"), nunca fechada /po/.'
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const strictRule =
+    'Lê exclusivamente e exatamente o texto fornecido, sem acrescentar palavras, explicações, exemplos nem comentários extra. ' +
+    'Usa apenas Português de Portugal (ortografia europeia atual). ';
+
   if (kind === 'syllable') {
     return (
       'Professora portuguesa do 1.º ano de Lisboa, Portugal (Português Europeu, pt-PT). ' +
+      strictRule +
       'Pronuncia apenas a sílaba isolada com dicção fónica perfeita de Portugal: ' +
       'consoantes T e D dentais puros (nunca pronuncies tchi nem dji como no Brasil), ' +
-      'vogal clara e bem aberta conforme acentuada, sem acrescentar palavras extra. ' +
+      'respeita exatamente os acentos agudos (vogal aberta) e circunflexos (vogal fechada). ' +
       speedPart
     );
   }
@@ -60,14 +76,18 @@ function buildStylePrompt(kind: string, slow: boolean): string {
   if (kind === 'phoneme') {
     return (
       'Professora portuguesa do 1.º ano de Lisboa, Portugal (Português Europeu, pt-PT). ' +
-      'Pronuncia o nome e o som da letra de forma doce, nítida e infantil. ' +
+      strictRule +
+      'Pronuncia apenas o nome e o som da letra à portuguesa (pê, tê, éle, dê, éme) com doçura e nitidez. ' +
       speedPart
     );
   }
 
   return (
     'Professora portuguesa do 1.º ano de Lisboa, Portugal (Português Europeu, pt-PT). ' +
+    strictRule +
     'Voz calorosa, alegre e clara para crianças, com sotaque autêntico de Portugal (nunca brasileiro). ' +
+    'Mantém a redução vocálica natural de Portugal nas sílabas átonas finais (-o como /u/, -e como /ɨ/). ' +
+    (wordNotes ? `${wordNotes} ` : '') +
     speedPart
   );
 }
@@ -107,7 +127,7 @@ app.post('/api/tts', async (req, res) => {
           annotations: [
             {
               type: 'speech_metadata',
-              style: buildStylePrompt(kind, slow),
+              style: buildStylePrompt(kind, slow, rawText),
             },
           ],
         },
